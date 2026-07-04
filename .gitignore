@@ -1,0 +1,7 @@
+# SwiftPM build output
+.build/
+
+# Xcode / SwiftPM local state
+.swiftpm/
+*.xcodeproj
+DerivedData/

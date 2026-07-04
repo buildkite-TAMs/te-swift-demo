@@ -1,0 +1,29 @@
+# Swift / XCTest + Buildkite Test Engine demo pipeline.
+#
+# ⚠️ REQUIRES A macOS AGENT WITH XCODE. XCTest and `swift test` for an Xcode
+# toolchain cannot run on Linux, so this does NOT use the Docker plugin (there is
+# no containerized macOS/Xcode here) and it does NOT run on the default
+# tam-sandbox `aws` (Linux) queue. The `queue: "macos"` below is a PLACEHOLDER —
+# repoint it at a real macOS queue whose agents have the Swift/Xcode toolchain
+# installed before running.
+#
+# The Test Engine upload token is pulled from a Buildkite cluster secret
+# (SWIFT_ANALYTICS_TOKEN) at job start — never committed, never a plain env var.
+# Secret env names can't start with BUILDKITE/BK, so we re-export it to the name
+# the collector expects (BUILDKITE_ANALYTICS_TOKEN).
+#
+# NOTE the "$$" below: `buildkite-agent pipeline upload` interpolates single "$"
+# variables at UPLOAD time (before the secret exists), which would blank the
+# token. "$$" escapes to a literal "$" so the shell expands it at RUNTIME on the
+# agent, where the secret is present.
+steps:
+  - label: ":swift: XCTest → Test Engine"
+    key: "swift-tests"
+    command: 'export BUILDKITE_ANALYTICS_TOKEN="$$SWIFT_ANALYTICS_TOKEN" && swift test'
+    secrets:
+      - SWIFT_ANALYTICS_TOKEN
+    agents:
+      # Buildkite Hosted macOS agent (Apple silicon, Xcode baseline image).
+      # XCTest / swift test need the macOS+Swift toolchain, so this runs natively
+      # on the hosted-mac queue (no Docker plugin).
+      queue: "hosted-queue"
